@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>License Command Center</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --bg:#080c16; --bg2:#0d1220; --bg3:#111827; --border:#1c2a40;
+    --text:#c8d6e8; --text2:#6b8299;
+    --critical:#ff3d57; --warning:#ffaa00; --notice:#3b9eff; --ok:#00c48c; --accent:#1a6eff;
+  }
+  body { background:var(--bg); color:var(--text); font-family:'IBM Plex Sans',sans-serif; font-size:13px; min-height:100vh; }
+
+  .header { background:var(--bg2); border-bottom:1px solid var(--border); padding:14px 28px; display:flex; align-items:center; justify-content:space-between; }
+  .header-left { display:flex; align-items:center; gap:14px; }
+  .logo-title { font-family:'IBM Plex Mono',monospace; font-size:13px; font-weight:600; color:#fff; letter-spacing:.08em; text-transform:uppercase; }
+  .logo-sub { font-size:10px; color:var(--text2); letter-spacing:.1em; text-transform:uppercase; margin-top:2px; }
+  .divider-v { width:1px; height:32px; background:var(--border); }
+  .header-meta { font-size:11px; color:var(--text2); font-family:'IBM Plex Mono',monospace; }
+  .header-meta span { color:var(--notice); }
+  .live-badge { display:flex; align-items:center; gap:6px; font-size:11px; color:var(--ok); font-family:'IBM Plex Mono',monospace; }
+  .live-dot { width:7px; height:7px; border-radius:50%; background:var(--ok); animation:pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+  .kpi-row { display:grid; grid-template-columns:repeat(5,1fr); gap:1px; background:var(--border); border-bottom:1px solid var(--border); }
+  .kpi { background:var(--bg2); padding:18px 24px; display:flex; flex-direction:column; gap:4px; }
+  .kpi-value { font-family:'IBM Plex Mono',monospace; font-size:28px; font-weight:600; line-height:1; }
+  .kpi-label { font-size:10px; color:var(--text2); text-transform:uppercase; letter-spacing:.1em; margin-top:2px; }
+  .kpi.critical .kpi-value { color:var(--critical); }
+  .kpi.warning .kpi-value  { color:var(--warning); }
+  .kpi.notice .kpi-value   { color:var(--notice); }
+  .kpi.total .kpi-value    { color:#fff; }
+  .kpi.budget .kpi-value   { color:var(--ok); font-size:22px; }
+
+  .main { display:grid; grid-template-columns:1fr 320px; gap:1px; background:var(--border); }
+  .table-section { background:var(--bg); padding:20px 24px; }
+  .section-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
+  .section-title { font-family:'IBM Plex Mono',monospace; font-size:11px; font-weight:600; color:var(--text2); text-transform:uppercase; letter-spacing:.12em; }
+  .section-title span { color:var(--accent); margin-right:8px; }
+  .filter-row { display:flex; gap:8px; }
+  .filter-btn { padding:4px 10px; border-radius:3px; border:1px solid var(--border); background:transparent; color:var(--text2); font-size:10px; font-family:'IBM Plex Mono',monospace; cursor:pointer; text-transform:uppercase; letter-spacing:.08em; transition:all .15s; }
+  .filter-btn:hover,.filter-btn.active { background:var(--accent); color:#fff; border-color:var(--accent); }
+
+  table { width:100%; border-collapse:collapse; }
+  thead tr { border-bottom:1px solid var(--border); }
+  th { text-align:left; padding:8px 10px; font-size:10px; font-weight:600; color:var(--text2); text-transform:uppercase; letter-spacing:.1em; font-family:'IBM Plex Mono',monospace; }
+  tbody tr { border-bottom:1px solid rgba(28,42,64,.5); transition:background .1s; }
+  tbody tr:hover { background:rgba(26,110,255,.05); }
+  td { padding:9px 10px; }
+  .td-name { font-weight:500; color:#e2ecf8; }
+  .td-vendor { color:var(--text2); font-size:12px; }
+  .td-mono { font-family:'IBM Plex Mono',monospace; font-size:12px; }
+
+  .badge { display:inline-flex; align-items:center; gap:5px; padding:3px 8px; border-radius:3px; font-family:'IBM Plex Mono',monospace; font-size:10px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; }
+  .badge-dot { width:5px; height:5px; border-radius:50%; }
+  .badge.CRITICAL,.badge.EXPIRED { background:rgba(255,61,87,.12); color:var(--critical); }
+  .badge.CRITICAL .badge-dot,.badge.EXPIRED .badge-dot { background:var(--critical); }
+  .badge.WARNING { background:rgba(255,170,0,.12); color:var(--warning); }
+  .badge.WARNING .badge-dot { background:var(--warning); }
+  .badge.OK,.badge.NOTICE { background:rgba(59,158,255,.12); color:var(--notice); }
+  .badge.OK .badge-dot,.badge.NOTICE .badge-dot { background:var(--notice); }
+
+  .usage-bar-wrap { display:flex; align-items:center; gap:8px; }
+  .usage-bar-bg { width:60px; height:4px; background:var(--border); border-radius:2px; overflow:hidden; }
+  .usage-bar-fill { height:100%; border-radius:2px; }
+  .usage-pct { font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--text2); }
+
+  .sidebar { background:var(--bg2); padding:20px; display:flex; flex-direction:column; gap:24px; }
+  .chart-title { font-family:'IBM Plex Mono',monospace; font-size:10px; color:var(--text2); text-transform:uppercase; letter-spacing:.12em; margin-bottom:14px; }
+  .chart-title span { color:var(--accent); margin-right:6px; }
+  .bar-chart { display:flex; flex-direction:column; gap:10px; }
+  .bar-row { display:flex; flex-direction:column; gap:4px; }
+  .bar-label { display:flex; justify-content:space-between; }
+  .bar-name { font-size:11px; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:160px; }
+  .bar-amt { font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--text2); }
+  .bar-track { height:5px; background:var(--border); border-radius:3px; overflow:hidden; }
+  .bar-fill { height:100%; border-radius:3px; background:var(--accent); }
+
+  .alert-feed { display:flex; flex-direction:column; gap:8px; }
+  .alert-item { padding:10px 12px; border-radius:4px; border-left:3px solid; background:var(--bg3); }
+  .alert-item.CRITICAL,.alert-item.EXPIRED { border-color:var(--critical); }
+  .alert-item.WARNING { border-color:var(--warning); }
+  .alert-item.OK,.alert-item.NOTICE { border-color:var(--notice); }
+  .alert-name { font-size:12px; font-weight:500; color:#e2ecf8; }
+  .alert-detail { font-size:11px; color:var(--text2); margin-top:3px; font-family:'IBM Plex Mono',monospace; }
+
+  .footer { background:var(--bg2); border-top:1px solid var(--border); padding:10px 28px; display:flex; justify-content:space-between; align-items:center; }
+  .footer-text { font-size:10px; color:var(--text2); font-family:'IBM Plex Mono',monospace; }
+  .footer-text span { color:var(--accent); }
+  .loading { display:flex; align-items:center; justify-content:center; height:200px; color:var(--text2); font-family:'IBM Plex Mono',monospace; font-size:12px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <div>
+      <div class="logo-title">// License Command Center</div>
+      <div class="logo-sub">Software Asset Management · Analytics Layer v1.0</div>
+    </div>
+    <div class="divider-v"></div>
+    <div class="header-meta">Generated: <span id="genDate">—</span></div>
+  </div>
+  <div class="live-badge"><div class="live-dot"></div>LIVE DATA</div>
+</div>
+
+<div class="kpi-row">
+  <div class="kpi critical"><div class="kpi-value" id="kpiCritical">—</div><div class="kpi-label">Critical / Expired</div></div>
+  <div class="kpi warning"><div class="kpi-value" id="kpiWarning">—</div><div class="kpi-label">Warning · expiring ≤30 days</div></div>
+  <div class="kpi notice"><div class="kpi-value" id="kpiNotice">—</div><div class="kpi-label">Notice · expiring ≤90 days</div></div>
+  <div class="kpi total"><div class="kpi-value" id="kpiTotal">—</div><div class="kpi-label">Total Licenses</div></div>
+  <div class="kpi budget"><div class="kpi-value" id="kpiBudget">—</div><div class="kpi-label">Total FY Budget</div></div>
+</div>
+
+<div class="main">
+  <div class="table-section">
+    <div class="section-header">
+      <div class="section-title"><span>//</span> License Inventory</div>
+      <div class="filter-row">
+        <button class="filter-btn active" onclick="filterTable('ALL',this)">All</button>
+        <button class="filter-btn" onclick="filterTable('CRITICAL',this)">Critical</button>
+        <button class="filter-btn" onclick="filterTable('WARNING',this)">Warning</button>
+        <button class="filter-btn" onclick="filterTable('OK',this)">OK</button>
+      </div>
+    </div>
+    <div id="tableWrap"><div class="loading">Loading license data...</div></div>
+  </div>
+
+  <div class="sidebar">
+    <div>
+      <div class="chart-title"><span>//</span> Top FY Budget</div>
+      <div class="bar-chart" id="barChart"><div class="loading" style="height:80px">Loading...</div></div>
+    </div>
+    <div>
+      <div class="chart-title"><span>//</span> Upcoming Renewals</div>
+      <div class="alert-feed" id="alertFeed"><div class="loading" style="height:80px">Loading...</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="footer">
+  <div class="footer-text">License Command Center · <span>LicenseAlertService</span> · Refreshed daily 06:00</div>
+  <div class="footer-text" id="footerCount">—</div>
+</div>
+
+<script>
+const SUPABASE_URL = 'https://rqalevidzzepkulnjlia.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_Emxo3GHZu076QDiLo4gt9A_OHWnbgvh';
+let allData = [];
+let currentFilter = 'ALL';
+
+function getStatus(contractEnd) {
+  const today = new Date();
+  const end = new Date(contractEnd);
+  const days = Math.ceil((end - today) / 86400000);
+  if (days <= 0)  return { status:'CRITICAL', days, label:'EXPIRED' };
+  if (days <= 30) return { status:'CRITICAL', days, label:'CRITICAL' };
+  if (days <= 90) return { status:'WARNING',  days, label:'WARNING' };
+  return { status:'OK', days, label:'NOTICE' };
+}
+
+function fmt(n) {
+  if (!n && n !== 0) return '—';
+  if (n >= 1000000) return '$' + (n/1000000).toFixed(2) + 'M';
+  if (n >= 1000)    return '$' + (n/1000).toFixed(0) + 'K';
+  return '$' + n.toLocaleString();
+}
+
+function usageColor(pct) {
+  if (pct >= 85) return '#ff3d57';
+  if (pct >= 60) return '#ffaa00';
+  return '#1a6eff';
+}
+
+async function loadData() {
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/SoftwareAssets?select=*&order=ContractEnd.asc`, {
+      headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}` }
+    });
+    if (!res.ok) throw new Error('API ' + res.status);
+    allData = await res.json();
+    render();
+  } catch(e) {
+    document.getElementById('tableWrap').innerHTML = `<div class="loading" style="color:#ff3d57">Error: ${e.message}<br><br>Check Supabase API key and table name.</div>`;
+  }
+}
+
+function render() {
+  document.getElementById('genDate').textContent = new Date().toLocaleString();
+  let critical=0, warning=0, notice=0, budget=0;
+  allData.forEach(r => {
+    const s = getStatus(r.ContractEnd);
+    if (s.status==='CRITICAL') critical++;
+    else if (s.status==='WARNING') warning++;
+    else notice++;
+    budget += parseFloat(r.FYBudget||0);
+  });
+  document.getElementById('kpiCritical').textContent = critical;
+  document.getElementById('kpiWarning').textContent  = warning;
+  document.getElementById('kpiNotice').textContent   = notice;
+  document.getElementById('kpiTotal').textContent    = allData.length;
+  document.getElementById('kpiBudget').textContent   = fmt(budget);
+  document.getElementById('footerCount').textContent = `${allData.length} licenses · ${critical} require immediate action`;
+  renderTable(); renderBarChart(); renderAlertFeed();
+}
+
+function renderTable() {
+  const filtered = currentFilter === 'ALL' ? allData : allData.filter(r => {
+    const s = getStatus(r.ContractEnd);
+    if (currentFilter==='CRITICAL') return s.status==='CRITICAL';
+    if (currentFilter==='WARNING')  return s.status==='WARNING';
+    if (currentFilter==='OK')       return s.status==='OK';
+    return true;
+  });
+  if (!filtered.length) { document.getElementById('tableWrap').innerHTML='<div class="loading">No records.</div>'; return; }
+  let html = `<table><thead><tr><th>Software</th><th>Vendor</th><th>Seats</th><th>FY Budget</th><th>Contract End</th><th>Days</th><th>Status</th><th>Usage</th></tr></thead><tbody>`;
+  filtered.forEach(r => {
+    const s = getStatus(r.ContractEnd);
+    const used = r.SeatsUsed||0, purchased = r.SeatsPurchased||1;
+    const pct = Math.round((used/purchased)*100);
+    const endDate = new Date(r.ContractEnd).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+    const daysLabel = s.days<=0 ? `${Math.abs(s.days)}d ago` : `${s.days}d`;
+    const daysColor = s.status==='CRITICAL'?'var(--critical)':s.status==='WARNING'?'var(--warning)':'var(--text2)';
+    html += `<tr>
+      <td class="td-name">${r.SoftwareName}</td>
+      <td class="td-vendor">${r.Vendor||'—'}</td>
+      <td class="td-mono">${purchased.toLocaleString()} <span style="color:var(--text2)">(${used})</span></td>
+      <td class="td-mono">${fmt(r.FYBudget)}</td>
+      <td class="td-mono">${endDate}</td>
+      <td class="td-mono" style="color:${daysColor}">${daysLabel}</td>
+      <td><span class="badge ${s.label}"><span class="badge-dot"></span>${s.label}</span></td>
+      <td><div class="usage-bar-wrap"><div class="usage-bar-bg"><div class="usage-bar-fill" style="width:${Math.min(pct,100)}%;background:${usageColor(pct)}"></div></div><span class="usage-pct">${pct}%</span></div></td>
+    </tr>`;
+  });
+  html += '</tbody></table>';
+  document.getElementById('tableWrap').innerHTML = html;
+}
+
+function renderBarChart() {
+  const sorted = [...allData].sort((a,b)=>(b.FYBudget||0)-(a.FYBudget||0)).slice(0,8);
+  const max = sorted[0]?.FYBudget||1;
+  document.getElementById('barChart').innerHTML = sorted.map(r => {
+    const pct = Math.round(((r.FYBudget||0)/max)*100);
+    return `<div class="bar-row"><div class="bar-label"><span class="bar-name">${r.SoftwareName}</span><span class="bar-amt">${fmt(r.FYBudget)}</span></div><div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div></div>`;
+  }).join('');
+}
+
+function renderAlertFeed() {
+  const urgent = [...allData].filter(r=>getStatus(r.ContractEnd).days<=90).sort((a,b)=>new Date(a.ContractEnd)-new Date(b.ContractEnd)).slice(0,6);
+  if (!urgent.length) { document.getElementById('alertFeed').innerHTML='<div class="alert-detail" style="padding:10px">No urgent renewals.</div>'; return; }
+  document.getElementById('alertFeed').innerHTML = urgent.map(r => {
+    const s = getStatus(r.ContractEnd);
+    const endDate = new Date(r.ContractEnd).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+    const daysLabel = s.days<=0 ? `Expired ${Math.abs(s.days)} days ago` : `${s.days} days remaining`;
+    return `<div class="alert-item ${s.label}"><div class="alert-name">${r.SoftwareName}</div><div class="alert-detail">${endDate} · ${daysLabel}</div></div>`;
+  }).join('');
+}
+
+function filterTable(f, btn) {
+  currentFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderTable();
+}
+
+loadData();
+</script>
+</body>
+</html>
